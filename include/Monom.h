@@ -17,7 +17,7 @@ class Monom {
 	double getCoef() { return coef; }
 	double pow(double x, int power);
 public:
-	Monom(int _coef, int x = 0, int y = 0, int z = 0) : coef(_coef) {
+	Monom(double _coef, int x = 0, int y = 0, int z = 0) : coef(_coef) {
 		if (x < TYPE_SUB || x > TYPE_MAX || y < TYPE_SUB || y > TYPE_MAX || z < TYPE_SUB || z > TYPE_MAX) throw "too big power";
 		vars.powers[2] = x - TYPE_SUB;
 		vars.powers[1] = y - TYPE_SUB;

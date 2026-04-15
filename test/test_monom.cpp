@@ -1,4 +1,4 @@
-#include <gtest.h>
+#include <gtest/gtest.h>
 #include "Monom.h"
 
 TEST(Monom, can_create_monom)

@@ -1,21 +1,99 @@
-cmake_minimum_required(VERSION 3.10)
-
-set(PROJECT_NAME Polynome)
+cmake_minimum_required(VERSION 3.15)
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+set(PROJECT_NAME Polynome)  # изменил на твоё имя
 project(${PROJECT_NAME})
 
+# ---------------- C++ ----------------
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-
+# ---------------- Пути проекта ----------------
 set(LIBRARY "${PROJECT_NAME}")
 set(INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-set(SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+set(SOURCE  "${CMAKE_CURRENT_SOURCE_DIR}/src")
 set(TESTS   "test_${PROJECT_NAME}")
 
+set(CMAKE_INSTALL_PREFIX "${CMAKE_BINARY_DIR}/install" CACHE PATH "Installation Directory")
 
-include_directories("${INCLUDE}" gtest)
+# =========================================================
+# ANTLR SECTION
 
-file(GLOB srcs "${SOURCE}/*.cpp")
-file(GLOB hdrs "${INCLUDE}/*.h")
-add_library(${LIBRARY} STATIC ${srcs} ${hdrs})
+include(FetchContent)
 
-add_subdirectory(gtest)
+set(ANTLR4_BUILD_ANALYSIS OFF CACHE BOOL "" FORCE)
+# Скачать runtime автоматически
+FetchContent_Declare(
+    antlr4_runtime
+    GIT_REPOSITORY https://github.com/antlr/antlr4.git
+    GIT_TAG 4.13.2
+    SOURCE_SUBDIR runtime/Cpp
+)
+FetchContent_MakeAvailable(antlr4_runtime)
+
+# Include для runtime.h
+set(ANTLR4_RUNTIME_INCLUDE_DIR ${antlr4_runtime_SOURCE_DIR}/runtime/src)
+
+set(ANTLR_JAR ${CMAKE_SOURCE_DIR}/antlr/antlr-4.13.2-complete.jar)
+set(GRAMMAR ${CMAKE_SOURCE_DIR}/grammar/Polynome.g4)  # изменил на Polynome.g4
+set(GENERATED_DIR ${CMAKE_BINARY_DIR}/generated)
+file(MAKE_DIRECTORY ${GENERATED_DIR})
+
+# Генерация парсера
+add_custom_command(
+    OUTPUT
+        ${GENERATED_DIR}/PolynomeLexer.cpp
+        ${GENERATED_DIR}/PolynomeParser.cpp
+        ${GENERATED_DIR}/PolynomeBaseVisitor.cpp
+        ${GENERATED_DIR}/PolynomeVisitor.cpp
+    COMMAND java -jar ${ANTLR_JAR}
+            -Dlanguage=Cpp
+            -visitor
+            -o ${GENERATED_DIR}
+            ${GRAMMAR}
+    DEPENDS ${GRAMMAR}
+    COMMENT "Generating ANTLR parser..."
+)
+
+set(ANTLR_SRCS
+    ${GENERATED_DIR}/PolynomeLexer.cpp
+    ${GENERATED_DIR}/PolynomeParser.cpp
+    ${GENERATED_DIR}/PolynomeBaseVisitor.cpp
+    ${GENERATED_DIR}/PolynomeVisitor.cpp
+)
+
+# GoogleTest 
+FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/heads/main.zip
+)
+FetchContent_MakeAvailable(googletest)
+
+# Библиотека Polynome
+file(GLOB LIB_SRCS "${SOURCE}/*.cpp")
+file(GLOB LIB_H "${INCLUDE}/*.h")
+
+add_library(${LIBRARY} STATIC ${LIB_SRCS} ${LIB_H} ${ANTLR_SRCS})
+
+# Include paths
+target_include_directories(${LIBRARY} PUBLIC
+    ${INCLUDE}
+    ${GENERATED_DIR}
+    ${antlr4_runtime_SOURCE_DIR}/runtime/Cpp/runtime/src/
+)
+
+# Линковка с ANTLR runtime
+target_link_libraries(${LIBRARY} PUBLIC antlr4_static)
+
+# Install 
+install(TARGETS ${LIBRARY}
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+    RUNTIME DESTINATION bin
+)
+
+install(DIRECTORY ${INCLUDE}/ DESTINATION include)
+install(DIRECTORY ${GENERATED_DIR}/ DESTINATION include)
+
+# Подключаем тесты (убедись, что папка называется test, а не tests)
 add_subdirectory(test)

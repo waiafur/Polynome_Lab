@@ -1,12 +1,48 @@
-#pragma once
+﻿#pragma once
 #include "Monom.h"
 #include "LinkedList.h"
+#include "PolynomeLexer.h"
+#include "PolynomeParser.h"
+#include "PolynomeVisitorOver.h"
+#include <string.h>
+
+using namespace antlr4;
+
 class Polynome {
 	List<Monom> head;
 public:
 	Polynome() {
 		
 	}
+	void parseFromString(const std::string& str) {
+		// 1️ Создаём поток входных данных
+		ANTLRInputStream input(str);
+
+		// 2️ Лексер
+		PolynomeLexer lexer(&input);
+		CommonTokenStream tokens(&lexer);
+
+		// 3️ Парсер
+		PolynomeParser parser(&tokens);
+
+		// 4️ Получаем дерево разбора (ParseTree)
+		tree::ParseTree* tree = parser.poly();
+
+		// 5️ Создаём визитор
+		PolynomeBuilderVisitor visitor;
+
+		// 6️ Проходим дерево визитором и получаем Polynomial
+		Polynome parsedPoly = std::any_cast<Polynome>(visitor.visit(tree));
+
+		// 7️ Копируем результат в this
+		*this = parsedPoly;
+
+
+	};
+	Polynome(const std::string& expression) {
+		parseFromString(expression);
+	}
+	
 	Polynome(const Polynome& other) {
 		Iterator<Monom> List1(const_cast<List<Monom>*>(&other.head));
 		Iterator<Monom> List2(&head);

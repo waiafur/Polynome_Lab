@@ -1,4 +1,4 @@
-#include <gtest.h>
+#include <gtest/gtest.h>
 #include "Polynome.h"
 TEST(Polynome, can_remove_polynomes)
 {
@@ -12,6 +12,11 @@ TEST(Polynome, can_remove_polynomes)
 TEST(Polynome, can_create_polynome)
 {
 	ASSERT_NO_THROW(Polynome());
+}
+TEST(Polynome, can_create_polynome_from_text)
+{
+	Polynome p("2x-3y");
+	EXPECT_EQ(-1, p.solve(1, 1, 1));
 }
 TEST(Polynome, can_solve_correctly)
 {
